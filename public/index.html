@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App 首次发行时间查询</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #242836;
+      --border: #2e3347;
+      --text: #e4e6f0;
+      --text2: #9ca0b4;
+      --accent: #6c5ce7;
+      --accent-hover: #7d6ff0;
+      --green: #00cec9;
+      --red: #ff6b6b;
+      --orange: #fdcb6e;
+      --radius: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--text2);
+      font-size: 0.95rem;
+    }
+
+    .input-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .input-section label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+
+    .input-section .hint {
+      color: var(--text2);
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 14px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.9rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    textarea::placeholder {
+      color: #555a70;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      padding: 10px 28px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface2);
+      color: var(--text2);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      color: var(--text);
+      border-color: var(--text2);
+    }
+
+    .count-info {
+      color: var(--text2);
+      font-size: 0.85rem;
+      margin-left: auto;
+    }
+
+    .progress-bar {
+      height: 3px;
+      background: var(--surface2);
+      border-radius: 2px;
+      margin-bottom: 24px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-bar.active {
+      display: block;
+    }
+
+    .progress-bar .fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      border-radius: 2px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    .status-msg {
+      text-align: center;
+      color: var(--text2);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .status-msg.active {
+      display: block;
+    }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .results-header h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .export-btn {
+      font-size: 0.82rem;
+      padding: 6px 16px;
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .result-card:hover {
+      border-color: var(--accent);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      padding: 16px 20px;
+      gap: 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .card-header .app-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: var(--surface2);
+    }
+
+    .card-header .icon-placeholder {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1.2rem;
+      color: var(--text2);
+    }
+
+    .card-header .info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .card-header .bundle-id {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.92rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-header .app-name {
+      color: var(--text2);
+      font-size: 0.82rem;
+      margin-top: 2px;
+    }
+
+    .card-header .release-date {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .card-header .release-date .date {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--green);
+    }
+
+    .card-header .release-date .date.not-found {
+      color: var(--text2);
+      font-weight: 400;
+    }
+
+    .card-header .release-date .source {
+      font-size: 0.75rem;
+      color: var(--text2);
+      margin-top: 2px;
+    }
+
+    .card-details {
+      display: none;
+      padding: 0 20px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .card-details.open {
+      display: block;
+    }
+
+    .store-row {
+      display: flex;
+      gap: 16px;
+      padding-top: 14px;
+    }
+
+    .store-info {
+      flex: 1;
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .store-info .store-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .store-info .store-title .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .store-info .store-title .dot.ios { background: #007aff; }
+    .store-info .store-title .dot.android { background: #34a853; }
+
+    .store-info .detail-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      padding: 3px 0;
+    }
+
+    .store-info .detail-row .label {
+      color: var(--text2);
+    }
+
+    .store-info .detail-row .value {
+      font-weight: 500;
+    }
+
+    .store-info .detail-row .value a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .store-info .detail-row .value a:hover {
+      text-decoration: underline;
+    }
+
+    .not-found-tag {
+      color: var(--text2);
+      font-size: 0.82rem;
+      font-style: italic;
+    }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text2);
+    }
+
+    .empty-state .icon {
+      font-size: 3rem;
+      margin-bottom: 16px;
+      opacity: 0.4;
+    }
+
+    .sample-ids {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .sample-tag {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--text2);
+    }
+
+    .sample-tag:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    @media (max-width: 640px) {
+      .store-row { flex-direction: column; }
+      .card-header { flex-wrap: wrap; }
+      .container { padding: 20px 12px; }
+      header h1 { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>App Release Date Lookup</h1>
+      <p>批量查询 App 在 App Store / Google Play 的首次发行时间</p>
+    </header>
+
+    <div class="input-section">
+      <label for="bundleInput">输入 Bundle ID / Package Name</label>
+      <div class="hint">每行一个，支持 iOS Bundle ID 和 Android Package Name（如 com.example.app）</div>
+      <textarea id="bundleInput" placeholder="com.zhiliaoapp.musically&#10;com.spotify.music&#10;com.instagram.android&#10;com.tencent.mm"></textarea>
+      <div class="actions">
+        <button class="btn btn-primary" id="lookupBtn" onclick="startLookup()">查询</button>
+        <button class="btn btn-secondary" onclick="clearAll()">清空</button>
+        <div class="sample-ids">
+          <span class="sample-tag" onclick="addSample(this)">com.zhiliaoapp.musically</span>
+          <span class="sample-tag" onclick="addSample(this)">com.spotify.music</span>
+          <span class="sample-tag" onclick="addSample(this)">com.instagram.android</span>
+          <span class="sample-tag" onclick="addSample(this)">com.tencent.mm</span>
+        </div>
+        <span class="count-info" id="countInfo"></span>
+      </div>
+    </div>
+
+    <div class="progress-bar" id="progressBar">
+      <div class="fill" id="progressFill"></div>
+    </div>
+
+    <div class="status-msg" id="statusMsg"></div>
+
+    <div id="resultsContainer"></div>
+  </div>
+
+  <script>
+    const bundleInput = document.getElementById('bundleInput');
+    const lookupBtn = document.getElementById('lookupBtn');
+    const countInfo = document.getElementById('countInfo');
+    const progressBar = document.getElementById('progressBar');
+    const progressFill = document.getElementById('progressFill');
+    const statusMsg = document.getElementById('statusMsg');
+    const resultsContainer = document.getElementById('resultsContainer');
+
+    let allResults = [];
+
+    bundleInput.addEventListener('input', updateCount);
+    updateCount();
+
+    function getIds() {
+      return bundleInput.value
+        .split('\n')
+        .map(s => s.trim())
+        .filter(s => s && s.includes('.'));
+    }
+
+    function updateCount() {
+      const ids = getIds();
+      countInfo.textContent = ids.length > 0 ? `${ids.length} 个 ID` : '';
+    }
+
+    function addSample(el) {
+      const id = el.textContent;
+      const current = bundleInput.value.trim();
+      if (current.includes(id)) return;
+      bundleInput.value = current ? current + '\n' + id : id;
+      updateCount();
+    }
+
+    function clearAll() {
+      bundleInput.value = '';
+      resultsContainer.innerHTML = '';
+      allResults = [];
+      updateCount();
+      progressBar.classList.remove('active');
+      statusMsg.classList.remove('active');
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return null;
+      try {
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return dateStr;
+        return d.toLocaleDateString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        });
+      } catch {
+        return dateStr;
+      }
+    }
+
+    function formatDateFull(dateStr) {
+      if (!dateStr) return '-';
+      try {
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return dateStr;
+        return d.toLocaleDateString('zh-CN', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+      } catch {
+        return dateStr;
+      }
+    }
+
+    async function startLookup() {
+      const ids = getIds();
+      if (ids.length === 0) return;
+      if (ids.length > 50) {
+        alert('单次最多查询 50 个');
+        return;
+      }
+
+      lookupBtn.disabled = true;
+      lookupBtn.innerHTML = '<span class="loading-spinner"></span>';
+      progressBar.classList.add('active');
+      progressFill.style.width = '10%';
+      statusMsg.textContent = `正在查询 ${ids.length} 个应用...`;
+      statusMsg.classList.add('active');
+      resultsContainer.innerHTML = '';
+      allResults = [];
+
+      try {
+        progressFill.style.width = '30%';
+
+        const resp = await fetch('/api/lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bundleIds: ids }),
+        });
+
+        progressFill.style.width = '80%';
+
+        const data = await resp.json();
+        allResults = data.results || [];
+
+        progressFill.style.width = '100%';
+        statusMsg.textContent = `查询完成，共 ${allResults.length} 个结果`;
+
+        renderResults(allResults);
+      } catch (err) {
+        statusMsg.textContent = `查询失败: ${err.message}`;
+      } finally {
+        lookupBtn.disabled = false;
+        lookupBtn.textContent = '查询';
+        setTimeout(() => {
+          progressBar.classList.remove('active');
+        }, 1000);
+      }
+    }
+
+    function renderResults(results) {
+      if (results.length === 0) {
+        resultsContainer.innerHTML = `
+          <div class="empty-state">
+            <div class="icon">📱</div>
+            <div>没有找到结果</div>
+          </div>`;
+        return;
+      }
+
+      let html = `
+        <div class="results-header">
+          <h2>查询结果 (${results.length})</h2>
+          <button class="btn btn-secondary export-btn" onclick="exportCSV()">导出 CSV</button>
+        </div>`;
+
+      for (let i = 0; i < results.length; i++) {
+        const r = results[i];
+        const as = r.appStore;
+        const gp = r.googlePlay;
+
+        // Determine display name and icon
+        const name = (as.found ? as.name : '') || (gp.found ? gp.name : '') || '';
+        const icon = (as.found ? as.icon : '') || (gp.found ? gp.icon : '') || '';
+
+        // Best release date
+        const bestDate = as.found ? as.releaseDate : (gp.found ? gp.releaseDate : null);
+        const bestSource = as.found && as.releaseDate ? 'App Store' : (gp.found && gp.releaseDate ? 'Google Play' : '');
+
+        html += `
+        <div class="result-card">
+          <div class="card-header" onclick="toggleDetails(${i})">
+            ${icon
+              ? `<img class="app-icon" src="${icon}" alt="" onerror="this.style.display='none'">`
+              : `<div class="icon-placeholder">📦</div>`
+            }
+            <div class="info">
+              <div class="bundle-id">${escHtml(r.bundleId)}</div>
+              ${name ? `<div class="app-name">${escHtml(name)}</div>` : ''}
+            </div>
+            <div class="release-date">
+              ${bestDate
+                ? `<div class="date">${formatDate(bestDate)}</div>
+                   <div class="source">${bestSource}</div>`
+                : `<div class="date not-found">未找到日期</div>`
+              }
+            </div>
+          </div>
+          <div class="card-details" id="details-${i}">
+            <div class="store-row">
+              <div class="store-info">
+                <div class="store-title"><span class="dot ios"></span> App Store</div>
+                ${as.found ? `
+                  <div class="detail-row"><span class="label">应用名称</span><span class="value">${escHtml(as.name || '-')}</span></div>
+                  <div class="detail-row"><span class="label">首次发布</span><span class="value">${formatDateFull(as.releaseDate)}</span></div>
+                  <div class="detail-row"><span class="label">最新版本</span><span class="value">${escHtml(as.version || '-')}</span></div>
+                  <div class="detail-row"><span class="label">最新更新</span><span class="value">${formatDateFull(as.currentVersionReleaseDate)}</span></div>
+                  <div class="detail-row"><span class="label">开发者</span><span class="value">${escHtml(as.developer || '-')}</span></div>
+                  <div class="detail-row"><span class="label">链接</span><span class="value"><a href="${as.storeUrl}" target="_blank">查看</a></span></div>
+                ` : `<div class="not-found-tag">${as.error ? '查询出错: ' + escHtml(as.error) : '未在 App Store 找到'}</div>`}
+              </div>
+              <div class="store-info">
+                <div class="store-title"><span class="dot android"></span> Google Play</div>
+                ${gp.found ? `
+                  <div class="detail-row"><span class="label">应用名称</span><span class="value">${escHtml(gp.name || '-')}</span></div>
+                  <div class="detail-row"><span class="label">首次发布</span><span class="value">${formatDateFull(gp.releaseDate)}</span></div>
+                  <div class="detail-row"><span class="label">最近更新</span><span class="value">${formatDateFull(gp.updatedDate)}</span></div>
+                  <div class="detail-row"><span class="label">开发者</span><span class="value">${escHtml(gp.developer || '-')}</span></div>
+                  <div class="detail-row"><span class="label">链接</span><span class="value"><a href="${gp.storeUrl}" target="_blank">查看</a></span></div>
+                ` : `<div class="not-found-tag">${gp.error ? '查询出错: ' + escHtml(gp.error) : '未在 Google Play 找到'}</div>`}
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }
+
+      resultsContainer.innerHTML = html;
+    }
+
+    function toggleDetails(index) {
+      const el = document.getElementById(`details-${index}`);
+      el.classList.toggle('open');
+    }
+
+    function escHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function exportCSV() {
+      if (allResults.length === 0) return;
+
+      const rows = [['Bundle ID', 'App Store Name', 'App Store Release Date', 'App Store Version', 'App Store Developer', 'Google Play Name', 'Google Play Release Date', 'Google Play Developer']];
+
+      for (const r of allResults) {
+        rows.push([
+          r.bundleId,
+          r.appStore.found ? r.appStore.name : '',
+          r.appStore.found ? r.appStore.releaseDate : '',
+          r.appStore.found ? r.appStore.version : '',
+          r.appStore.found ? r.appStore.developer : '',
+          r.googlePlay.found ? r.googlePlay.name : '',
+          r.googlePlay.found ? (r.googlePlay.releaseDate || '') : '',
+          r.googlePlay.found ? r.googlePlay.developer : '',
+        ]);
+      }
+
+      const csv = rows.map(row =>
+        row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+      ).join('\n');
+
+      const BOM = '\uFEFF';
+      const blob = new Blob([BOM + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `app-release-dates-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Allow Ctrl+Enter to submit
+    bundleInput.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        startLookup();
+      }
+    });
+  </script>
+</body>
+</html>
